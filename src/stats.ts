@@ -1,5 +1,5 @@
 import type { PickRow } from './db';
-import { CATEGORIES, type CategoryId } from './questions';
+import { CATEGORIES, categoryOf, type CategoryId } from './questions';
 
 const key = (n: string) => n.trim().toLowerCase();
 
@@ -122,16 +122,11 @@ export function computeStats(picks: PickRow[], roster: string[] = []): Stats {
     awards.push({ emoji: '🐢', title: 'Overthinker', name: slow.name, detail: `${secs(slow.ms)} per pick on average` });
     awards.push({ emoji: '⚡', title: 'No Hesitation', name: fast.name, detail: `${secs(fast.ms)} per pick on average` });
   }
-  const titles: Record<CategoryId, [string, string]> = {
-    funny: ['🤡', 'Class Clown'],
-    squad: ['🛡️', 'The Rock'],
-    chaos: ['😈', 'Agent of Chaos'],
-    spicy: ['🌶️', 'Spice Lord'],
-    deep: ['🕯️', 'Old Soul'],
-  };
   for (const c of byCategory)
-    if (c.top && c.top.count > 1)
-      awards.push({ emoji: titles[c.category][0], title: titles[c.category][1], name: c.top.name, detail: `top pick in ${c.category} (${c.top.count}×)` });
+    if (c.top && c.top.count > 1) {
+      const cat = categoryOf(c.category);
+      awards.push({ emoji: cat.award[0], title: cat.award[1], name: c.top.name, detail: `top pick in ${cat.name} (${c.top.count}×)` });
+    }
   const loyal = variety.length > 1 ? variety[variety.length - 1] : null;
   if (loyal && loyal.turns >= 3 && loyal.distinct <= Math.ceil(loyal.turns / 2))
     awards.push({ emoji: '🎯', title: 'One-Track Mind', name: loyal.name, detail: `only ${loyal.distinct} different people in ${loyal.turns} picks` });

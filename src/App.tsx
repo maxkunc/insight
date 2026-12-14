@@ -11,53 +11,101 @@ import {
   type Game,
   type Phase,
 } from './game';
-import { CATEGORIES, categoryOf, type CategoryId } from './questions';
+import { CATEGORIES, QUESTIONS, categoryOf, questionCount, type Category, type CategoryId } from './questions';
+import Mascot, { PlayerMascot, Sparkle } from './Mascot';
 import Dashboard from './Dashboard';
+import { Icon } from './Icon';
 
-type Screen = 'home' | 'setup' | 'play' | 'stats';
+type Screen = 'home' | 'players' | 'play' | 'stats';
+
+/** Pseudo-deck that shuffles every theme together. */
+const MIX: Category = {
+  id: 'too_hot',
+  name: 'Everything Mix',
+  emoji: '🎲',
+  blurb: 'Every theme shuffled together',
+  color: '#FF77B0',
+  ink: '#141014',
+  mascot: { color: '#FFFFFF', shape: 'blob' },
+  award: ['🎲', 'Mix'],
+  heat: 3,
+};
+const ALL_IDS = CATEGORIES.map((c) => c.id);
 
 export default function App() {
   const saved = useRef(loadLocal());
   const [screen, setScreen] = useState<Screen>('home');
   const [game, setGame] = useState<Game | null>(saved.current?.g ?? null);
   const [phase, setPhase] = useState<Phase>(saved.current?.phase ?? 'pass');
+  const [players, setPlayers] = useState<string[]>(loadPlayers);
+  const [pendingDeck, setPendingDeck] = useState<CategoryId[] | null>(null);
   const [statsGameId, setStatsGameId] = useState<string | null>(null);
   const [lastGame, setLastGame] = useState<Game | null>(null);
+  const [rules, setRules] = useState(false);
 
-  useEffect(() => saveLocal(game, phase), [game, phase]);
-
-  function start(players: string[], categories: CategoryId[]) {
-    const g = newGame(players, categories);
+  useEffect(() => {
+    saveLocal(game, phase);
+  }, [game, phase]);
+  useEffect(() => {
     savePlayers(players);
-    recordGame({ id: g.id, players, categories });
+  }, [players]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [screen, phase]);
+
+  function start(ps: string[], deck: CategoryId[]) {
+    const g = newGame(ps, deck);
+    recordGame({ id: g.id, players: ps, categories: deck });
     setGame(g);
     setPhase('pass');
     setScreen('play');
   }
 
+  function chooseDeck(deck: CategoryId[]) {
+    if (players.length >= 3) start(players, deck);
+    else {
+      setPendingDeck(deck);
+      setScreen('players');
+    }
+  }
+
   function endGame() {
     if (!game) return;
-    if (game.picks.length) recordFinish(game.id);
-    setLastGame(game.picks.length ? game : null);
-    setStatsGameId(game.picks.length ? game.id : null);
+    const played = game.picks.length > 0;
+    if (played) recordFinish(game.id);
+    setLastGame(played ? game : null);
+    setStatsGameId(played ? game.id : null);
     setGame(null);
-    setScreen(game.picks.length ? 'stats' : 'home');
+    setScreen(played ? 'stats' : 'home');
   }
+
+  const nav = (s: Screen) => {
+    if (s === 'stats') setStatsGameId(null);
+    if (s === 'players') setPendingDeck(null);
+    setScreen(s);
+  };
 
   return (
     <div className="app">
       {screen === 'home' && (
         <Home
-          canResume={!!game}
+          players={players}
+          game={game}
           onResume={() => setScreen('play')}
-          onNew={() => setScreen('setup')}
-          onStats={() => {
-            setStatsGameId(null);
-            setScreen('stats');
-          }}
+          onPlay={chooseDeck}
+          onNav={nav}
+          onRules={() => setRules(true)}
         />
       )}
-      {screen === 'setup' && <Setup onBack={() => setScreen('home')} onStart={start} />}
+      {screen === 'players' && (
+        <Players
+          players={players}
+          setPlayers={setPlayers}
+          deck={pendingDeck}
+          onBack={() => setScreen('home')}
+          onStart={() => (pendingDeck ? start(players, pendingDeck) : setScreen('home'))}
+        />
+      )}
       {screen === 'play' && game && (
         <Play game={game} phase={phase} setGame={setGame} setPhase={setPhase} onEnd={endGame} onHome={() => setScreen('home')} />
       )}
@@ -66,96 +114,221 @@ export default function App() {
           initialGameId={statsGameId}
           localGame={lastGame}
           onHome={() => setScreen('home')}
-          onReplay={
-            lastGame
-              ? () => {
-                  start(lastGame.players, lastGame.categories);
-                }
-              : undefined
-          }
+          onReplay={lastGame ? () => start(lastGame.players, lastGame.categories) : undefined}
         />
       )}
+      {(screen === 'home' || screen === 'stats') && <BottomNav active={screen} onNav={nav} onRules={() => setRules(true)} />}
+      {rules && <Rules onClose={() => setRules(false)} />}
     </div>
   );
 }
 
-/* ---------------- Home ---------------- */
+/* ---------------- Home: pick a deck ---------------- */
 
-function Home(props: { canResume: boolean; onResume: () => void; onNew: () => void; onStats: () => void }) {
+function Home(props: {
+  players: string[];
+  game: Game | null;
+  onResume: () => void;
+  onPlay: (deck: CategoryId[]) => void;
+  onNav: (s: Screen) => void;
+  onRules: () => void;
+}) {
+  const decks: { cat: Category; ids: CategoryId[]; count: number }[] = [
+    ...CATEGORIES.map((c) => ({ cat: c, ids: [c.id], count: questionCount(c.id) })),
+    { cat: MIX, ids: ALL_IDS, count: QUESTIONS.length },
+  ];
+  const [active, setActive] = useState(0);
+  const track = useRef<HTMLDivElement>(null);
+
+  function onScroll() {
+    const el = track.current;
+    if (!el) return;
+    const card = el.firstElementChild as HTMLElement | null;
+    if (!card) return;
+    setActive(Math.round(el.scrollLeft / (card.offsetWidth + 16)));
+  }
+
+  function go(i: number) {
+    const el = track.current;
+    const card = el?.children[i] as HTMLElement | undefined;
+    if (el && card) el.scrollTo({ left: card.offsetLeft - el.offsetLeft - 20, behavior: 'smooth' });
+  }
+
   return (
     <div className="screen home">
-      <div className="home-hero">
-        <div className="logo-eye" aria-hidden>
-          👁️
-        </div>
-        <h1 className="logo">INSIGHT</h1>
-        <p className="tagline">
-          The truth game. No dares.
+      <header className="top-pills">
+        <button className="pill" onClick={() => props.onNav('players')}>
+          <span className="pill-avatars">
+            {props.players.slice(0, 3).map((p) => (
+              <span key={p} className="mini-av">
+                <PlayerMascot name={p} size={26} />
+              </span>
+            ))}
+            {props.players.length === 0 && <span className="mini-av plus">+</span>}
+          </span>
+          {props.players.length ? `${props.players.length} Players` : 'Add Players'}
+        </button>
+        <span className="pill">
+          {QUESTIONS.length}
+          <span className="coin">🌶️</span>
+        </span>
+      </header>
+
+      <div className="title-row">
+        <h1 className="display">
+          Pick a Deck
           <br />
-          Pass the phone, pick a friend, keep it secret.
-        </p>
-      </div>
-      <div className="stack">
-        {props.canResume && (
-          <button className="btn primary" onClick={props.onResume}>
-            ▶ Continue game
+          To Play
+        </h1>
+        <div className="side-btns">
+          <button className="round-btn" onClick={() => props.onNav('stats')} aria-label="Leaderboard">
+            <Icon name="podium" />
           </button>
-        )}
-        <button className={props.canResume ? 'btn' : 'btn primary'} onClick={props.onNew}>
-          ✨ New game
-        </button>
-        <button className="btn ghost" onClick={props.onStats}>
-          📊 Stats dashboard
-        </button>
+          <button className="round-btn" onClick={props.onRules} aria-label="How to play">
+            <Icon name="help" />
+          </button>
+        </div>
       </div>
-      <ol className="how">
-        <li>Type everyone’s name.</li>
-        <li>Pass the phone. Only the holder sees the question.</li>
-        <li>They secretly pick who in the group fits it best.</li>
-        <li>Show the question to everyone. Flip a coin to expose the answer… or not.</li>
-      </ol>
+
+      {props.game && (
+        <button className="resume" onClick={props.onResume}>
+          <span>
+            <b>Game in progress</b>
+            <span className="small">
+              Round {props.game.round} · {props.game.players.length} players
+            </span>
+          </span>
+          <span className="resume-go">Resume ▶</span>
+        </button>
+      )}
+
+      <div className="carousel" ref={track} onScroll={onScroll}>
+        {decks.map(({ cat, ids, count }, i) => (
+          <article key={cat.name} className="deck" style={{ background: cat.color, color: cat.ink }}>
+            <div className="cloud">
+              <h2>{cat.name}</h2>
+              <span className="meta">
+                <i className="dot" /> {count} questions · {'🌶️'.repeat(cat.heat)}
+              </span>
+            </div>
+            <div className="deck-art">
+              <Sparkle size={22} style={{ position: 'absolute', left: '10%', top: '18%' }} />
+              <Sparkle size={14} style={{ position: 'absolute', right: '14%', top: '8%' }} />
+              <Sparkle size={18} style={{ position: 'absolute', right: '8%', bottom: '22%' }} />
+              {cat === MIX ? (
+                <div className="mix-art">
+                  {CATEGORIES.slice(0, 4).map((c, j) => (
+                    <Mascot key={c.id} shape={c.mascot.shape} color={c.mascot.color} size="46%" mood={j % 2 ? 'shocked' : 'happy'} />
+                  ))}
+                </div>
+              ) : (
+                <Mascot shape={cat.mascot.shape} color={cat.mascot.color} size="78%" mood={i % 3 === 0 ? 'worried' : i % 3 === 1 ? 'happy' : 'shocked'} arm={i % 2 === 0} />
+              )}
+            </div>
+            <p className="deck-blurb">{cat.blurb}</p>
+            <button className={btnOn(cat)} onClick={() => props.onPlay(ids)}>
+              Play Game <Icon name="play" />
+            </button>
+          </article>
+        ))}
+      </div>
+      <div className="dots">
+        {decks.map((d, i) => (
+          <button key={d.cat.name} className={i === active ? 'on' : ''} onClick={() => go(i)} aria-label={`Deck ${i + 1}`} />
+        ))}
+      </div>
     </div>
   );
 }
 
-/* ---------------- Setup ---------------- */
+function BottomNav({ active, onNav, onRules }: { active: Screen; onNav: (s: Screen) => void; onRules: () => void }) {
+  return (
+    <nav className="bottom-nav">
+      <button className={active === 'home' ? 'nav-pill' : 'nav-round'} onClick={() => onNav('home')} aria-label="Decks">
+        <Icon name="game" />
+        {active === 'home' && <span>Decks</span>}
+      </button>
+      <button className={active === 'stats' ? 'nav-pill' : 'nav-round'} onClick={() => onNav('stats')} aria-label="Leaderboard">
+        <Icon name="podium" />
+        {active === 'stats' && <span>Rank</span>}
+      </button>
+      <button className="nav-round" onClick={() => onNav('players')} aria-label="Players">
+        <Icon name="users" />
+      </button>
+      <button className="nav-round" onClick={onRules} aria-label="How to play">
+        <Icon name="menu" />
+      </button>
+    </nav>
+  );
+}
 
-function Setup(props: { onBack: () => void; onStart: (players: string[], cats: CategoryId[]) => void }) {
-  const [players, setPlayers] = useState<string[]>(loadPlayers);
+function Rules({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <Mascot shape="heart" color="#FF4D8D" size={96} mood="smirk" />
+        <h2 className="display small-display">How to Play</h2>
+        <ol className="rules">
+          <li>Add everyone’s name and pick a spicy deck.</li>
+          <li>Pass the phone. Only the holder sees the question.</li>
+          <li>They secretly pick who in the group fits it best.</li>
+          <li>Show the question to everyone. Flip the coin — heads exposes the answer!</li>
+          <li>Check the leaderboard to see who gets picked the most.</li>
+        </ol>
+        <button className="btn-black wide" onClick={onClose}>
+          Let’s Go <Icon name="play" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Players ---------------- */
+
+function Players(props: {
+  players: string[];
+  setPlayers: (p: string[]) => void;
+  deck: CategoryId[] | null;
+  onBack: () => void;
+  onStart: () => void;
+}) {
+  const { players, setPlayers } = props;
   const [name, setName] = useState('');
-  const [cats, setCats] = useState<CategoryId[]>(['funny', 'squad', 'chaos']);
   const [error, setError] = useState('');
   const input = useRef<HTMLInputElement>(null);
+  const deckCat = props.deck ? (props.deck.length > 1 ? MIX : categoryOf(props.deck[0])) : null;
 
   function add() {
     const n = name.trim().slice(0, 40);
     if (!n) return;
-    if (players.some((p) => p.toLowerCase() === n.toLowerCase())) {
-      setError(`${n} is already playing`);
-      return;
-    }
-    if (players.length >= 30) return;
+    if (players.some((p) => p.toLowerCase() === n.toLowerCase())) return setError(`${n} is already playing`);
+    if (players.length >= 30) return setError('30 players max');
     setPlayers([...players, n]);
     setName('');
     setError('');
     input.current?.focus();
   }
 
-  const toggle = (c: CategoryId) => setCats(cats.includes(c) ? cats.filter((x) => x !== c) : [...cats, c]);
-  const ready = players.length >= 3 && cats.length > 0;
-
+  const ready = players.length >= 3;
   return (
-    <div className="screen setup">
-      <header className="bar">
-        <button className="icon-btn" onClick={props.onBack} aria-label="Back">
-          ←
+    <div className="screen players">
+      <header className="top-pills">
+        <button className="round-btn" onClick={props.onBack} aria-label="Back">
+          <Icon name="back" />
         </button>
-        <h2>New game</h2>
-        <span />
+        {deckCat && (
+          <span className="pill" style={{ background: deckCat.color, color: deckCat.ink }}>
+            {deckCat.emoji} {deckCat.name}
+          </span>
+        )}
       </header>
+      <h1 className="display">
+        Who’s
+        <br />
+        Playing?
+      </h1>
 
-      <section>
-        <h3 className="label">Who’s playing?</h3>
+      <div className="answer-card" style={{ background: '#FF9EC7' }}>
         <form
           className="name-row"
           onSubmit={(e) => {
@@ -167,59 +340,43 @@ function Setup(props: { onBack: () => void; onStart: (players: string[], cats: C
             ref={input}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Type a name"
+            placeholder="Type a name…"
             maxLength={40}
             autoCapitalize="words"
             autoComplete="off"
             enterKeyHint="done"
           />
-          <button className="btn add" type="submit" disabled={!name.trim()}>
-            Add
+          <button className="add-btn" type="submit" disabled={!name.trim()} aria-label="Add player">
+            +
           </button>
         </form>
         {error && <p className="error">{error}</p>}
-        <div className="chips">
+        <div className="options">
           {players.map((p, i) => (
-            <span className="chip" key={p} style={{ background: avatarColor(i) }}>
-              {p}
-              <button aria-label={`Remove ${p}`} onClick={() => setPlayers(players.filter((x) => x !== p))}>
+            <div className="option" key={p}>
+              <span className="letter">{letter(i)}</span>
+              <span className="opt-name">{p}</span>
+              <button className="opt-x" aria-label={`Remove ${p}`} onClick={() => setPlayers(players.filter((x) => x !== p))}>
                 ×
               </button>
-            </span>
+            </div>
           ))}
-          {players.length === 0 && <p className="muted">Add at least 3 players.</p>}
+          {players.length < 3 && (
+            <div className="option ghost">
+              <span className="letter">{letter(players.length)}</span>
+              <span className="opt-name">Add {3 - players.length} more…</span>
+            </div>
+          )}
         </div>
-        {players.length > 0 && (
-          <button className="link" onClick={() => setPlayers([])}>
-            Clear all
-          </button>
-        )}
-      </section>
-
-      <section>
-        <h3 className="label">Pick the vibe</h3>
-        <div className="cat-grid">
-          {CATEGORIES.map((c) => (
-            <button
-              key={c.id}
-              className={`cat-card ${cats.includes(c.id) ? 'on' : ''}`}
-              style={{ background: cats.includes(c.id) ? c.gradient : undefined }}
-              onClick={() => toggle(c.id)}
-            >
-              <span className="cat-emoji">{c.emoji}</span>
-              <span className="cat-name">{c.name}</span>
-              <span className="cat-blurb">{c.blurb}</span>
-              <span className="check">{cats.includes(c.id) ? '✓' : ''}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <div className="sticky-bottom">
-        <button className="btn primary big" disabled={!ready} onClick={() => props.onStart(players, cats)}>
-          {players.length < 3 ? `Add ${3 - players.length} more player${players.length === 2 ? '' : 's'}` : cats.length ? 'Start game →' : 'Pick a vibe'}
+        <button className="btn-black wide" disabled={!ready} onClick={props.onStart}>
+          {props.deck ? 'Start Game' : 'Save Players'} <Icon name="play" />
         </button>
       </div>
+      {players.length > 0 && (
+        <button className="text-link" onClick={() => setPlayers([])}>
+          Clear all players
+        </button>
+      )}
     </div>
   );
 }
@@ -242,6 +399,7 @@ function Play(props: {
   const [coin, setCoin] = useState<'idle' | 'flipping' | 'heads' | 'tails'>('idle');
   const pickStart = useRef(Date.now());
   const lastPick = game.picks[game.picks.length - 1];
+  const turnInRound = game.picks.length % game.players.length;
 
   useEffect(() => {
     if (phase === 'pick') {
@@ -278,10 +436,7 @@ function Play(props: {
       setCoin(heads ? 'heads' : 'tails');
       if (heads) {
         recordReveal(game.id, lastPick.round);
-        setGame({
-          ...game,
-          picks: game.picks.map((p) => (p.round === lastPick.round ? { ...p, revealed: true } : p)),
-        });
+        setGame({ ...game, picks: game.picks.map((p) => (p.round === lastPick.round ? { ...p, revealed: true } : p)) });
       }
     }, 1400);
   }
@@ -301,121 +456,118 @@ function Play(props: {
   if (phase === 'pass')
     return (
       <div className="screen pass">
-        <header className="bar">
-          <button className="icon-btn" onClick={props.onHome} aria-label="Home">
-            ⌂
+        <header className="play-head">
+          <button className="round-btn" onClick={props.onHome} aria-label="Home">
+            <Icon name="home" />
           </button>
-          <span className="round">Round {game.round}</span>
-          <button className="link danger" onClick={props.onEnd}>
-            End game
-          </button>
+          <div className="segments" aria-label={`Turn ${turnInRound + 1} of ${game.players.length}`}>
+            {game.players.slice(0, 12).map((p, i) => (
+              <i key={p} className={i < Math.min(turnInRound + 1, 12) ? 'on' : ''} />
+            ))}
+          </div>
+          <span className="pill">
+            <Icon name="timer" /> {String(game.round).padStart(2, '0')}
+          </span>
         </header>
-        <div className="pass-body">
-          <p className="muted">Pass the phone to</p>
-          <h1 className="pass-name">{asker}</h1>
-          <div className="card-back" style={{ background: cat.gradient }}>
-            <span className="cb-q">?</span>
-            <span className="cb-label">
+        <div>
+          <p className="kicker">Pass the phone to</p>
+          <h1 className="display huge">{asker}</h1>
+        </div>
+        <article className="deck secret" style={{ background: cat.color, color: cat.ink }}>
+          <div className="cloud">
+            <h2>Top Secret</h2>
+            <span className="meta">
               {cat.emoji} {cat.name}
             </span>
           </div>
-          <p className="muted small">Everyone else — no peeking 👀</p>
-        </div>
-        <div className="sticky-bottom">
-          <button className="btn primary big" onClick={() => setPhase('pick')}>
-            I’m {asker} — see question
+          <div className="deck-art">
+            <Sparkle size={20} style={{ position: 'absolute', left: '12%', top: '20%' }} />
+            <Sparkle size={14} style={{ position: 'absolute', right: '12%', top: '12%' }} />
+            <Mascot shape={cat.mascot.shape} color={cat.mascot.color} size="70%" mood="worried" arm />
+          </div>
+          <button className={btnOn(cat)} onClick={() => setPhase('pick')}>
+            I’m {asker} — See Question <Icon name="play" />
           </button>
-        </div>
+        </article>
+        <button className="text-link" onClick={props.onEnd}>
+          End game & see results
+        </button>
       </div>
     );
 
   if (phase === 'pick')
     return (
       <div className="screen pick">
-        <header className="bar">
-          <span className="tag" style={{ background: cat.gradient }}>
+        <header className="play-head">
+          <span className="pill" style={{ background: cat.color, color: cat.ink }}>
             {cat.emoji} {cat.name}
           </span>
-          <span className="muted small">Only {asker} looks</span>
-          <button className="link" onClick={skip}>
+          <button className="pill" onClick={skip}>
             Skip ↻
           </button>
         </header>
-        <h2 className="pick-q">{q.text}</h2>
-        <p className="label center">Choose secretly</p>
-        <div className="player-grid">
-          {game.players.map((p, i) => (
-            <button
-              key={p}
-              className={`player ${selected === p ? 'sel' : ''}`}
-              onClick={() => setSelected(p)}
-              style={selected === p ? { background: cat.gradient } : undefined}
-            >
-              <span className="avatar" style={{ background: avatarColor(i) }}>
-                {initials(p)}
-              </span>
-              <span className="pname">{p === asker ? `${p} (me)` : p}</span>
-            </button>
-          ))}
-        </div>
-        <div className="sticky-bottom">
-          <button className="btn primary big" disabled={!selected} onClick={lockIn}>
-            {selected ? `Lock in ${selected}` : 'Tap a name'}
+        <p className="kicker center">Only {asker} looks 👀 Everyone else, eyes off!</p>
+        <div className="answer-card" style={{ background: cat.color, color: cat.ink }}>
+          <h2 className="question">{q.text}</h2>
+          <div className="options two-col">
+            {game.players.map((p, i) => (
+              <button key={p} className={`option ${selected === p ? 'sel' : ''}`} onClick={() => setSelected(p)}>
+                <span className="letter">{letter(i)}</span>
+                <span className="opt-name">{p === asker ? `${p} (me)` : p}</span>
+              </button>
+            ))}
+          </div>
+          <button className={`${btnOn(cat)} wide`} disabled={!selected} onClick={lockIn}>
+            {selected ? `Lock In ${selected}` : 'Choose Secretly'} <Icon name="lock" />
           </button>
         </div>
       </div>
     );
 
-  // reveal
   return (
-    <div className="screen reveal" style={{ background: cat.gradient }}>
-      <div className="reveal-top">
-        <span className="tag dark">
-          {cat.emoji} {cat.name} · Round {game.round}
+    <div className="screen reveal" style={{ background: cat.color, color: cat.ink }}>
+      <div className="spotlight" />
+      <header className="play-head">
+        <span className="pill">
+          {cat.emoji} Round {game.round}
         </span>
-      </div>
-      <div className="reveal-body">
-        <p className="reveal-who">{asker} was asked</p>
-        <h1 className="reveal-q">{lastPick?.question ?? q.text}</h1>
-        <div className="coin-area">
-          {coin === 'idle' && <p className="reveal-hint">{asker} has chosen someone. Who do you think it is?</p>}
-          {coin === 'flipping' && <div className="coin spin">🪙</div>}
+        <span className="pill">{asker} was asked</span>
+      </header>
+      <h1 className="display reveal-q">{lastPick?.question ?? q.text}</h1>
+      <div className="reveal-art">
+        <Sparkle size={26} style={{ position: 'absolute', left: '14%', top: '10%' }} />
+        <Sparkle size={16} style={{ position: 'absolute', right: '18%', top: '0%' }} />
+        <Sparkle size={20} style={{ position: 'absolute', right: '10%', bottom: '18%' }} />
+        {coin === 'flipping' ? (
+          <div className="coin-flip">🪙</div>
+        ) : (
+          <Mascot shape={cat.mascot.shape} color={cat.mascot.color} size="min(62vw, 300px)" mood={coin === 'heads' ? 'shocked' : coin === 'tails' ? 'smirk' : 'happy'} arm />
+        )}
+        <div className={`result-pill ${coin === 'heads' ? 'hot pop' : coin === 'tails' ? 'pop' : ''}`}>
+          {coin === 'idle' && <>🤫 {asker} picked someone…</>}
+          {coin === 'flipping' && <>Flipping…</>}
           {coin === 'heads' && (
-            <div className="exposed pop">
-              <span className="small">Heads — exposed!</span>
-              <strong>{lastPick?.picked}</strong>
-            </div>
+            <>
+              Heads! It’s <b>{lastPick?.picked}</b>
+            </>
           )}
-          {coin === 'tails' && (
-            <div className="exposed pop">
-              <span className="small">Tails</span>
-              <strong>The secret stays secret 🤫</strong>
-            </div>
-          )}
+          {coin === 'tails' && <>Tails — the secret’s safe 🤫</>}
         </div>
       </div>
       <div className="reveal-actions">
         {coin === 'idle' && (
-          <button className="btn glass" onClick={flip}>
-            🪙 Flip a coin to reveal
+          <button className="btn-white" onClick={flip}>
+            🪙 Flip to Expose
           </button>
         )}
-        <button className="btn white big" onClick={next} disabled={coin === 'flipping'}>
-          Continue →
+        <button className="btn-black wide" onClick={next} disabled={coin === 'flipping'}>
+          Next Player <Icon name="play" />
         </button>
       </div>
     </div>
   );
 }
 
-/* ---------------- helpers ---------------- */
+const btnOn = (c: Category) => (c.color === '#1E1A1D' ? 'btn-pink' : 'btn-black');
 
-const COLORS = ['#ff5f6d', '#ffb347', '#43e97b', '#1fa2ff', '#c471ed', '#f64f59', '#12c2e9', '#f7971e', '#38ef7d', '#ee0979'];
-export const avatarColor = (i: number) => COLORS[i % COLORS.length];
-export const initials = (n: string) =>
-  n
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => [...w][0]?.toUpperCase())
-    .join('');
+export const letter = (i: number) => (i < 26 ? String.fromCharCode(65 + i) : String(i + 1));
