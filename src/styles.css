@@ -22,9 +22,6 @@ body {
   font-weight: 500;
   -webkit-font-smoothing: antialiased;
   background-color: var(--bg);
-  /* soft topographic waves, like the reference */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%23f5cfdd' stroke-width='1.6'%3E%3Cpath d='M-10 40 Q30 10 70 40 T150 40 T230 40'/%3E%3Cpath d='M-10 70 Q30 40 70 70 T150 70 T230 70'/%3E%3Cpath d='M-10 130 Q40 100 90 140 T180 120 T240 140'/%3E%3Cpath d='M-10 160 Q40 130 90 170 T180 150 T240 170'/%3E%3Cpath d='M20 200 Q60 180 100 205 T200 195'/%3E%3C/g%3E%3C/svg%3E");
-  background-attachment: fixed;
   overscroll-behavior-y: none;
 }
 button, input, select { font: inherit; color: inherit; }
@@ -154,8 +151,6 @@ button:disabled { cursor: default; opacity: 0.4; }
 .dot { width: 9px; height: 9px; border-radius: 50%; background: #28c76f; box-shadow: 0 0 0 3px #28c76f33; }
 .deck-art { position: relative; width: 100%; display: grid; place-items: center; aspect-ratio: 1.55; }
 .deck-art > svg { max-height: 100%; }
-.mix-art { display: grid; grid-template-columns: 1fr 1fr; place-items: center; width: 90%; }
-.mix-art svg { width: 100%; height: auto; }
 .deck-blurb { margin: -6px 0 2px; font-weight: 700; font-size: 0.92rem; text-align: center; opacity: 0.9; }
 .deck .btn-black, .deck .btn-pink { width: 100%; }
 .home .display { font-size: clamp(2.3rem, 10vw, 3.2rem); }
@@ -230,10 +225,6 @@ button:disabled { cursor: default; opacity: 0.4; }
 
 .reveal { max-width: none; position: relative; overflow: hidden; }
 .reveal > * { width: 100%; max-width: 640px; margin-left: auto; margin-right: auto; position: relative; }
-.spotlight {
-  position: absolute !important; inset: 0; max-width: none !important; pointer-events: none;
-  background: radial-gradient(ellipse 60% 45% at 50% 62%, #ffffff55, transparent 70%);
-}
 .reveal .pill { background: #ffffffd9; }
 .reveal-q { font-size: clamp(2rem, 9vw, 3.6rem); text-align: left; }
 .reveal-art { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 260px; }

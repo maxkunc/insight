@@ -47,7 +47,8 @@ function writeQueue(q: Job[]) {
   localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
 }
 
-async function run(job: Job): Promise<void> {
+/** true = sent (or permanently rejected and dropped); false = network trouble, retry later */
+async function run(job: Job): Promise<boolean> {
   let error: { code?: string; message: string } | null = null;
   if (job.kind === 'game') ({ error } = await supabase.from('games').insert(job.row));
   if (job.kind === 'pick') ({ error } = await supabase.from('picks').insert(job.row));
@@ -55,8 +56,14 @@ async function run(job: Job): Promise<void> {
     ({ error } = await supabase.from('picks').update({ revealed: true }).eq('game_id', job.game_id).eq('round', job.round));
   if (job.kind === 'finish')
     ({ error } = await supabase.from('games').update({ finished_at: job.at }).eq('id', job.game_id).is('finished_at', null));
-  // 23505 = already stored (retry after a timeout that actually succeeded)
-  if (error && error.code !== '23505') throw error;
+  if (!error) return true;
+  // A database/API error code means the server answered: retrying won't help, so drop the job
+  // (23505 = already stored after a retried timeout). No code means the request never got through.
+  if (error.code) {
+    if (error.code !== '23505') console.warn('Supabase rejected', job.kind, error);
+    return true;
+  }
+  return false;
 }
 
 export async function flush(): Promise<void> {
@@ -65,7 +72,7 @@ export async function flush(): Promise<void> {
   try {
     let q = readQueue();
     while (q.length) {
-      await run(q[0]);
+      if (!(await run(q[0]))) break;
       q = readQueue().slice(1);
       writeQueue(q);
     }

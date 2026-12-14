@@ -1,15 +1,6 @@
 import type { MascotShape } from './Mascot';
 
-export type CategoryId =
-  | 'too_hot'
-  | 'forbidden'
-  | 'secrets'
-  | 'love_island'
-  | 'extra_spicy'
-  | 'dilemmas'
-  | 'first_sight'
-  | 'school'
-  | 'childhood';
+export type CategoryId = 'too_hot' | 'forbidden' | 'love_island' | 'dilemmas' | 'throwback';
 
 export interface Category {
   id: CategoryId;
@@ -33,44 +24,28 @@ export interface Question {
 
 export const CATEGORIES: Category[] = [
   {
-    id: 'too_hot', name: 'Too Hot to Handle', emoji: '🥵', blurb: 'No kissing allowed… who caves first?',
+    id: 'too_hot', name: 'Too Hot to Handle', emoji: '🥵', blurb: 'No kissing allowed… and extra spicy. 18+',
     color: '#FF4D8D', ink: '#141014', mascot: { color: '#FFD23F', shape: 'notch' }, award: ['🥵', 'Too Hot'], heat: 3,
   },
   {
-    id: 'forbidden', name: 'Love Forbidden', emoji: '🍎', blurb: 'Exes, bosses & off-limits crushes',
-    color: '#8E3CCB', ink: '#FFFFFF', mascot: { color: '#FF8FC1', shape: 'heart' }, award: ['🍎', 'Forbidden Fruit'], heat: 3,
+    id: 'forbidden', name: 'Forbidden Secrets', emoji: '🤫', blurb: 'Off-limits crushes & secrets',
+    color: '#1E1A1D', ink: '#FFFFFF', mascot: { color: '#FF5FA2', shape: 'ghost' }, award: ['🍎', 'Forbidden Fruit'], heat: 3,
   },
   {
-    id: 'secrets', name: 'Secrets', emoji: '🤫', blurb: 'What happens here stays here',
-    color: '#1E1A1D', ink: '#FFFFFF', mascot: { color: '#FF5FA2', shape: 'ghost' }, award: ['🤫', 'Vault'], heat: 2,
-  },
-  {
-    id: 'love_island', name: 'Love Island', emoji: '🏝️', blurb: 'Couple up, recouple, get dumped',
-    color: '#FF9EC7', ink: '#141014', mascot: { color: '#5BC8F5', shape: 'gem' }, award: ['🏝️', 'Bombshell'], heat: 2,
-  },
-  {
-    id: 'extra_spicy', name: 'Extra Spicy', emoji: '🌶️', blurb: '18+ only. You were warned.',
-    color: '#E8204F', ink: '#FFFFFF', mascot: { color: '#FFB13D', shape: 'drop' }, award: ['🌶️', 'Spice Lord'], heat: 3,
+    id: 'love_island', name: 'Love Island', emoji: '🏝️', blurb: 'Couple up, sparks fly, soulmates',
+    color: '#FF9EC7', ink: '#141014', mascot: { color: '#5BC8F5', shape: 'gem' }, award: ['💘', 'Bombshell'], heat: 2,
   },
   {
     id: 'dilemmas', name: 'Friendship Dilemmas', emoji: '🫂', blurb: 'Loyalty tests for the group',
     color: '#FFB38A', ink: '#141014', mascot: { color: '#FF4D8D', shape: 'blob' }, award: ['🛡️', 'Ride or Die'], heat: 1,
   },
   {
-    id: 'first_sight', name: 'Love at First Sight', emoji: '💘', blurb: 'Crushes, sparks & soulmates',
-    color: '#FFC2DA', ink: '#141014', mascot: { color: '#E8204F', shape: 'heart' }, award: ['💘', 'Hopeless Romantic'], heat: 1,
-  },
-  {
-    id: 'school', name: 'Back to School', emoji: '🎒', blurb: 'Prom, detention & first kisses',
-    color: '#C9A7FF', ink: '#141014', mascot: { color: '#FFD23F', shape: 'notch' }, award: ['🎒', 'Prom Royalty'], heat: 1,
-  },
-  {
-    id: 'childhood', name: 'Childhood Memories', emoji: '🧸', blurb: 'Cringe crushes & sleepover secrets',
-    color: '#FFD23F', ink: '#141014', mascot: { color: '#FF7EB6', shape: 'blob' }, award: ['🧸', 'Wild Child'], heat: 1,
+    id: 'throwback', name: 'Throwback', emoji: '🎒', blurb: 'School crushes & childhood cringe',
+    color: '#C9A7FF', ink: '#141014', mascot: { color: '#FFD23F', shape: 'heart' }, award: ['🎒', 'Wild Child'], heat: 1,
   },
 ];
 
-const raw: Record<CategoryId, string[]> = {
+const source: Record<string, string[]> = {
   too_hot: [
     'Who would break the no-kissing rule first?',
     'Who couldn’t last a single week without flirting?',
@@ -305,6 +280,14 @@ const raw: Record<CategoryId, string[]> = {
     'Who got grounded the most?',
     'Who had a secret hiding spot for sweets?',
   ],
+};
+
+const raw: Record<CategoryId, string[]> = {
+  too_hot: [...source.too_hot, ...source.extra_spicy],
+  forbidden: [...source.forbidden, ...source.secrets],
+  love_island: [...source.love_island, ...source.first_sight],
+  dilemmas: source.dilemmas,
+  throwback: [...source.school, ...source.childhood],
 };
 
 export const QUESTIONS: Question[] = (Object.keys(raw) as CategoryId[]).flatMap((cat) =>

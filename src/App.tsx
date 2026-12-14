@@ -18,19 +18,6 @@ import { Icon } from './Icon';
 
 type Screen = 'home' | 'players' | 'play' | 'stats';
 
-/** Pseudo-deck that shuffles every theme together. */
-const MIX: Category = {
-  id: 'too_hot',
-  name: 'Everything Mix',
-  emoji: '🎲',
-  blurb: 'Every theme shuffled together',
-  color: '#FF77B0',
-  ink: '#141014',
-  mascot: { color: '#FFFFFF', shape: 'blob' },
-  award: ['🎲', 'Mix'],
-  heat: 3,
-};
-const ALL_IDS = CATEGORIES.map((c) => c.id);
 
 export default function App() {
   const saved = useRef(loadLocal());
@@ -133,10 +120,7 @@ function Home(props: {
   onNav: (s: Screen) => void;
   onRules: () => void;
 }) {
-  const decks: { cat: Category; ids: CategoryId[]; count: number }[] = [
-    ...CATEGORIES.map((c) => ({ cat: c, ids: [c.id], count: questionCount(c.id) })),
-    { cat: MIX, ids: ALL_IDS, count: QUESTIONS.length },
-  ];
+  const decks: { cat: Category; ids: CategoryId[]; count: number }[] = CATEGORIES.map((c) => ({ cat: c, ids: [c.id], count: questionCount(c.id) }));
   const [active, setActive] = useState(0);
   const track = useRef<HTMLDivElement>(null);
 
@@ -215,15 +199,7 @@ function Home(props: {
               <Sparkle size={22} style={{ position: 'absolute', left: '10%', top: '18%' }} />
               <Sparkle size={14} style={{ position: 'absolute', right: '14%', top: '8%' }} />
               <Sparkle size={18} style={{ position: 'absolute', right: '8%', bottom: '22%' }} />
-              {cat === MIX ? (
-                <div className="mix-art">
-                  {CATEGORIES.slice(0, 4).map((c, j) => (
-                    <Mascot key={c.id} shape={c.mascot.shape} color={c.mascot.color} size="46%" mood={j % 2 ? 'shocked' : 'happy'} />
-                  ))}
-                </div>
-              ) : (
-                <Mascot shape={cat.mascot.shape} color={cat.mascot.color} size="78%" mood={i % 3 === 0 ? 'worried' : i % 3 === 1 ? 'happy' : 'shocked'} arm={i % 2 === 0} />
-              )}
+              <Mascot shape={cat.mascot.shape} color={cat.mascot.color} size="78%" mood={i % 3 === 0 ? 'worried' : i % 3 === 1 ? 'happy' : 'shocked'} arm={i % 2 === 0} />
             </div>
             <p className="deck-blurb">{cat.blurb}</p>
             <button className={btnOn(cat)} onClick={() => props.onPlay(ids)}>
@@ -296,7 +272,7 @@ function Players(props: {
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const input = useRef<HTMLInputElement>(null);
-  const deckCat = props.deck ? (props.deck.length > 1 ? MIX : categoryOf(props.deck[0])) : null;
+  const deckCat = props.deck ? categoryOf(props.deck[0]) : null;
 
   function add() {
     const n = name.trim().slice(0, 40);
@@ -526,7 +502,6 @@ function Play(props: {
 
   return (
     <div className="screen reveal" style={{ background: cat.color, color: cat.ink }}>
-      <div className="spotlight" />
       <header className="play-head">
         <span className="pill">
           {cat.emoji} Round {game.round}

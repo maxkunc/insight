@@ -16,8 +16,8 @@ Built for phones and tablets (React + Vite + Supabase), deployed to GitHub Pages
 3. **Reveal** — the question fills the screen for the group. Optionally flip a coin: heads exposes the pick.
 4. **Continue** — next player, next question.
 
-Spicy decks (216 questions in `src/questions.ts`): 🥵 Too Hot to Handle · 🍎 Love Forbidden · 🤫 Secrets · 🏝️ Love Island ·
-🌶️ Extra Spicy · 🫂 Friendship Dilemmas · 💘 Love at First Sight · 🎒 Back to School · 🧸 Childhood Memories — or the 🎲 Everything Mix.
+Five spicy decks (216 questions in `src/questions.ts`): 🥵 Too Hot to Handle (18+) · 🤫 Forbidden Secrets ·
+🏝️ Love Island · 🫂 Friendship Dilemmas · 🎒 Throwback.
 
 ## Development
 
