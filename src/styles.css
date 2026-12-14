@@ -302,9 +302,7 @@ button:disabled { cursor: default; opacity: 0.4; }
 @media (min-width: 700px) {
   .screen { max-width: 760px; padding-left: 36px; padding-right: 36px; }
   .display { font-size: 4rem; }
-  .deck { width: 380px; }
   .home .display { font-size: 4.2rem; }
-  .home .deck-art { aspect-ratio: 1.2; }
   .options.two-col { display: grid; grid-template-columns: 1fr 1fr; }
   .question { font-size: 2.6rem; }
   .pick .answer-card { margin-top: 3vh; padding: 32px 28px 24px; }
@@ -322,4 +320,46 @@ button:disabled { cursor: default; opacity: 0.4; }
 @media (max-width: 699px) and (max-height: 760px) {
   .home .deck-blurb { display: none; }
   .home .cloud h2 { font-size: 1.45rem; }
+}
+
+/* players tile only exists in the tablet grid */
+.players-tile { display: none !important; background: #fff; color: var(--ink); }
+.players-tile .cloud { background: var(--pink-soft); box-shadow: none; }
+.tile-avatars { flex: 1; width: 100%; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 10px 6px; padding: 8px 0; }
+.tile-av { display: flex; flex-direction: column; align-items: center; width: 64px; font-size: 0.75rem; font-weight: 700; font-style: italic; }
+.tile-av span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- tablet: show every deck at once in a grid ---------- */
+@media (min-width: 700px) {
+  .screen.home { max-width: 1080px; padding-bottom: calc(130px + var(--safe-b)); }
+  .home .carousel {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    overflow: visible;
+    margin: 0;
+    padding: 4px 0 0;
+  }
+  .home .deck { width: auto; padding: 18px 16px 16px; gap: 8px; }
+  .home .cloud { padding: 10px 16px 8px; }
+  .home .cloud h2 { font-size: 1.35rem; }
+  .home .meta { font-size: 0.75rem; }
+  .home .deck-art { aspect-ratio: 1.35; }
+  .home .deck-blurb { font-size: 0.85rem; min-height: 2.4em; display: flex; align-items: center; }
+  .home .deck .btn-black, .home .deck .btn-pink { min-height: 54px; font-size: 1rem; }
+  .home .dots { display: none; }
+  .players-tile { display: flex !important; }
+
+  /* play screens: centre the content in the tall screen */
+  .pick .kicker, .pass .play-head + div { margin-top: auto; }
+  .pick .answer-card { margin-top: 0; margin-bottom: auto; }
+  .pass .text-link { margin-bottom: auto; }
+  .pass .deck { max-width: 480px; }
+}
+@media (min-width: 700px) and (orientation: landscape) {
+  .home .display { font-size: 3.2rem; }
+  .home .title-row br { display: none; }
+  .home .deck-art { aspect-ratio: 2.1; }
+  .home .deck-blurb { min-height: 0; }
+  .pass .deck-art { aspect-ratio: 2.2; }
 }

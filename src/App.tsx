@@ -160,7 +160,7 @@ function Home(props: {
 
       <div className="title-row">
         <h1 className="display">
-          Pick a Deck
+          Pick a Deck{' '}
           <br />
           To Play
         </h1>
@@ -207,6 +207,25 @@ function Home(props: {
             </button>
           </article>
         ))}
+        {/* tablet grid only: a sixth tile so the 3×2 grid is complete */}
+        <article className="deck players-tile">
+          <div className="cloud">
+            <h2>Who’s Playing</h2>
+            <span className="meta">{props.players.length ? `${props.players.length} players ready` : 'Add at least 3'}</span>
+          </div>
+          <div className="tile-avatars">
+            {props.players.slice(0, 8).map((p) => (
+              <span key={p} className="tile-av" title={p}>
+                <PlayerMascot name={p} size={52} />
+                <span>{p}</span>
+              </span>
+            ))}
+            {props.players.length === 0 && <Mascot shape="heart" color="#FF4D8D" size={120} mood="smirk" />}
+          </div>
+          <button className="btn-black" onClick={() => props.onNav('players')}>
+            {props.players.length ? 'Edit Players' : 'Add Players'} <Icon name="users" />
+          </button>
+        </article>
       </div>
       <div className="dots">
         {decks.map((d, i) => (
