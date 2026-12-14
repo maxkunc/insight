@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchAllTime, type GameRow, type PickRow } from './db';
 import type { Game } from './game';
-import { CATEGORIES, categoryOf } from './questions';
+import { CATEGORIES, QUESTIONS, categoryOf } from './questions';
 import { computeStats, pct, secs, type Count } from './stats';
 import Mascot, { PlayerMascot, Sparkle } from './Mascot';
 import { Icon } from './Icon';
@@ -57,25 +57,25 @@ export default function Dashboard({ initialGameId, localGame, onHome, onReplay }
   return (
     <div className="screen dash">
       <header className="top-pills">
-        <button className="round-btn" onClick={onHome} aria-label="Home">
+        <button className="round-btn" onClick={onHome} aria-label="Domů">
           <Icon name="back" />
         </button>
-        <span className="pill">{gameId ? 'This game' : 'All time'}</span>
+        <span className="pill">{gameId ? 'Tato hra' : 'Celkově'}</span>
       </header>
       <h1 className="display">
-        Who Gets
+        Koho
         <br />
-        Picked?
+        vybíráte?
       </h1>
 
       <div className="filters">
         <button className={`pill ${!gameId ? 'pill-on' : ''}`} onClick={() => setGameId(null)}>
-          All time
+          Celkově
         </button>
-        <select className={`pill ${gameId ? 'pill-on' : ''}`} value={gameId ?? ''} onChange={(e) => setGameId(e.target.value || null)} aria-label="Choose a game">
-          <option value="">Pick a game…</option>
+        <select className={`pill ${gameId ? 'pill-on' : ''}`} value={gameId ?? ''} onChange={(e) => setGameId(e.target.value || null)} aria-label="Vyber hru">
+          <option value="">Vyber hru…</option>
           {localGame && !playedGames.some((g) => g.id === localGame.id) && (
-            <option value={localGame.id}>Just now · {localGame.players.join(', ')}</option>
+            <option value={localGame.id}>Právě teď · {localGame.players.join(', ')}</option>
           )}
           {playedGames.map((g) => (
             <option key={g.id} value={g.id}>
@@ -85,19 +85,19 @@ export default function Dashboard({ initialGameId, localGame, onHome, onReplay }
         </select>
       </div>
 
-      {state === 'loading' && !gameId && <p className="muted center">Loading the leaderboard…</p>}
-      {state === 'offline' && <p className="error center">Can’t reach the stats server — showing what’s on this phone.</p>}
+      {state === 'loading' && !gameId && <p className="muted center">Načítám žebříček…</p>}
+      {state === 'offline' && <p className="error center">Nepodařilo se spojit se serverem — zobrazuji data z tohoto telefonu.</p>}
 
       {s.rounds === 0 ? (
         state !== 'loading' && (
           <div className="empty">
             <Mascot shape="ghost" color="#FF8FC1" size={140} mood="worried" />
-            <p>No rounds played yet. Pick a deck and start a game!</p>
+            <p>Zatím žádná odehraná kola. Vyber balíček a začni hrát!</p>
           </div>
         )
       ) : (
         <>
-          <section className="podium" aria-label="Top three">
+          <section className="podium" aria-label="První tři">
             <Podium entry={second} place={2} color="#C9A7FF" height={62} />
             <Podium entry={first} place={1} color="#FF4D8D" height={82} />
             <Podium entry={third} place={3} color="#FFB38A" height={48} />
@@ -105,30 +105,30 @@ export default function Dashboard({ initialGameId, localGame, onHome, onReplay }
 
           {rest.length > 0 && (
             <section className="other-rank">
-              <h2 className="display small-display">Other Rank</h2>
+              <h2 className="display small-display">Další pořadí</h2>
               {rest.map((c, i) => (
                 <div className="rank-row" key={c.name}>
                   <PlayerMascot name={c.name} size={40} />
                   <span className="rank-txt">
-                    <span className="small muted">{ordinal(i + 4)}</span>
+                    <span className="small muted">{i + 4}. místo</span>
                     <b>{c.name}</b>
                   </span>
-                  <span className="rank-pts">{c.count} picks</span>
+                  <span className="rank-pts">{vyberu(c.count)}</span>
                 </div>
               ))}
             </section>
           )}
 
           <div className="tiles">
-            <Tile value={s.rounds} label="questions answered" />
-            <Tile value={s.players} label="players" />
-            {!gameId && <Tile value={playedGames.length} label="games played" />}
-            <Tile value={pct(s.reveals, s.rounds)} label="exposed by coin" />
+            <Tile value={s.rounds} label="zodpovězených otázek" />
+            <Tile value={s.players} label="hráčů" />
+            {!gameId && <Tile value={playedGames.length} label="odehraných her" />}
+            <Tile value={avgAll(scopedPicks)} label="průměrná doba výběru" />
           </div>
 
           {s.awards.length > 0 && (
             <section className="card">
-              <h3>🏆 Awards</h3>
+              <h3>🏆 Ocenění</h3>
               <div className="awards">
                 {s.awards.map((a, i) => (
                   <div className="sticker" key={a.title} style={{ background: STICKERS[i % STICKERS.length], rotate: `${(i % 2 ? 1 : -1) * 2}deg` }}>
@@ -143,14 +143,14 @@ export default function Dashboard({ initialGameId, localGame, onHome, onReplay }
           )}
 
           <section className="card">
-            <h3>👑 Most picked</h3>
-            <p className="sub">How often each person was chosen as the answer</p>
+            <h3>👑 Nejčastěji vybíraní</h3>
+            <p className="sub">Kolikrát byl kdo vybrán jako odpověď</p>
             <Bars data={s.leaderboard.slice(0, gameId ? 30 : 12)} total={s.rounds} />
           </section>
 
           {s.byCategory.some((c) => c.total > 0) && (
             <section className="card">
-              <h3>🔥 Deck leaders</h3>
+              <h3>🔥 Vítězové balíčků</h3>
               <div className="cat-leaders">
                 {s.byCategory
                   .filter((c) => c.total > 0)
@@ -162,7 +162,7 @@ export default function Dashboard({ initialGameId, localGame, onHome, onReplay }
                         <span className="small">{cat.name}</span>
                         <strong>{c.top?.name}</strong>
                         <span className="small">
-                          {c.top?.count} of {c.total} picks
+                          {c.top?.count} z {vyberu(c.total)}
                         </span>
                       </div>
                     );
@@ -173,8 +173,8 @@ export default function Dashboard({ initialGameId, localGame, onHome, onReplay }
 
           {s.fans.length > 0 && (
             <section className="card">
-              <h3>😍 Biggest fans</h3>
-              <p className="sub">Who keeps picking whom</p>
+              <h3>😍 Největší fanoušci</h3>
+              <p className="sub">Kdo koho pořád vybírá</p>
               <ul className="list">
                 {s.fans.slice(0, 6).map((f) => (
                   <li key={f.from + f.to}>
@@ -190,8 +190,8 @@ export default function Dashboard({ initialGameId, localGame, onHome, onReplay }
 
           {s.mutuals.length > 0 && (
             <section className="card">
-              <h3>💞 Mutual picks</h3>
-              <p className="sub">Pairs who chose each other</p>
+              <h3>💞 Vzájemné výběry</h3>
+              <p className="sub">Dvojice, které vybraly jedna druhou</p>
               <ul className="list">
                 {s.mutuals.slice(0, 6).map((m) => (
                   <li key={m.a + m.b}>
@@ -207,15 +207,15 @@ export default function Dashboard({ initialGameId, localGame, onHome, onReplay }
 
           {s.avgDecide.length > 0 && (
             <section className="card">
-              <h3>⏱️ Thinking time</h3>
-              <p className="sub">Average time to make a pick (slowest first)</p>
+              <h3>⏱️ Doba přemýšlení</h3>
+              <p className="sub">Průměrná doba výběru (od nejpomalejších)</p>
               <Bars data={s.avgDecide.map((d) => ({ name: d.name, count: d.ms }))} fmt={secs} />
             </section>
           )}
 
           {s.selfPicks.length > 0 && (
             <section className="card">
-              <h3>🪞 Picked themselves</h3>
+              <h3>🪞 Vybrali sami sebe</h3>
               <ul className="list">
                 {s.selfPicks.map((c) => (
                   <li key={c.name}>
@@ -228,21 +228,21 @@ export default function Dashboard({ initialGameId, localGame, onHome, onReplay }
           )}
 
           <section className="card">
-            <h3>📜 Exposed answers</h3>
-            <p className="sub">Rounds where the coin landed heads</p>
+            <h3>📜 Historie odpovědí</h3>
+            <p className="sub">Poslední odehraná kola</p>
             <ul className="list">
-              {scopedPicks.filter((p) => p.revealed).length === 0 && <li className="muted">Every secret is still safe… for now.</li>}
-              {scopedPicks
-                .filter((p) => p.revealed)
+              {scopedPicks.length === 0 && <li className="muted">Zatím žádné odpovědi.</li>}
+              {[...scopedPicks]
+                .sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? '') || b.round - a.round)
                 .slice(0, 15)
                 .map((p) => (
                   <li key={p.game_id + p.round}>
                     <span>
                       <span className="small muted">
-                        {categoryOf(p.category).emoji} {p.question}
+                        {categoryOf(p.category).emoji} {questionText(p)}
                       </span>
                       <br />
-                      <b>{p.asker}</b> picked <b>{p.picked}</b>
+                      <b>{p.asker}</b> vybral/a <b>{p.picked}</b>
                     </span>
                   </li>
                 ))}
@@ -251,7 +251,7 @@ export default function Dashboard({ initialGameId, localGame, onHome, onReplay }
 
           {!gameId && (
             <section className="card">
-              <h3>🗂️ Questions by deck</h3>
+              <h3>🗂️ Otázky podle balíčků</h3>
               <Bars
                 data={CATEGORIES.map((c) => ({
                   name: `${c.emoji} ${c.name}`,
@@ -269,11 +269,11 @@ export default function Dashboard({ initialGameId, localGame, onHome, onReplay }
       <div className="bottom-actions">
         {onReplay && (
           <button className="btn-black wide" onClick={onReplay}>
-            Play Again, Same Group <Icon name="play" />
+            Hrát znovu se stejnou partou <Icon name="play" />
           </button>
         )}
         <button className="btn-pink wide" onClick={onHome}>
-          Back to Home <Icon name="game" />
+          Zpět na úvod <Icon name="game" />
         </button>
       </div>
     </div>
@@ -284,14 +284,14 @@ function Podium({ entry, place, color, height }: { entry?: Count; place: number;
   if (!entry) return <div className="podium-col" />;
   return (
     <div className="podium-col">
-      <span className="podium-place">{ordinal(place)}</span>
+      <span className="podium-place">{place}. místo</span>
       <span className="podium-name">{entry.name}</span>
       <span className="podium-av">
         <PlayerMascot name={entry.name} size={place === 1 ? 64 : 52} mood={place === 1 ? 'happy' : 'smirk'} />
       </span>
       <div className="podium-block" style={{ background: color, height: `${height * 2.2}px` }}>
         {place === 1 && <Sparkle size={16} style={{ position: 'absolute', right: 10, top: 10 }} />}
-        <span className="pts">{entry.count} PICKS</span>
+        <span className="pts">{vyberu(entry.count).toUpperCase()}</span>
         {place === 1 && <span className="crown">👑</span>}
       </div>
     </div>
@@ -332,9 +332,17 @@ function Bars({ data, total, fmt }: { data: Count[]; total?: number; fmt?: (v: n
   );
 }
 
-const ordinal = (n: number) => `${n}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? 'th'}`;
+const vyberu = (n: number) => `${n} ${n === 1 ? 'výběr' : n >= 2 && n <= 4 ? 'výběry' : 'výběrů'}`;
+
+/** Show the Czech wording of a question, even for rounds saved before the translation. */
+const questionText = (p: PickRow) => QUESTIONS.find((q) => q.id === p.question_id)?.text ?? p.question;
+
+function avgAll(picks: PickRow[]) {
+  const t = picks.map((p) => p.decide_ms).filter((x): x is number => x != null);
+  return t.length ? secs(t.reduce((a, b) => a + b, 0) / t.length) : '–';
+}
 
 function fmtDate(iso: string) {
   const d = new Date(iso);
-  return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { recordFinish, recordGame, recordPick, recordReveal } from './db';
+import { recordFinish, recordGame, recordPick } from './db';
 import {
   currentQuestion,
   loadLocal,
@@ -150,7 +150,7 @@ function Home(props: {
             ))}
             {props.players.length === 0 && <span className="mini-av plus">+</span>}
           </span>
-          {props.players.length ? `${props.players.length} Players` : 'Add Players'}
+          {props.players.length ? hracu(props.players.length) : 'Přidat hráče'}
         </button>
         <span className="pill">
           {QUESTIONS.length}
@@ -160,15 +160,15 @@ function Home(props: {
 
       <div className="title-row">
         <h1 className="display">
-          Pick a Deck{' '}
+          Vyber si{' '}
           <br />
-          To Play
+          balíček
         </h1>
         <div className="side-btns">
-          <button className="round-btn" onClick={() => props.onNav('stats')} aria-label="Leaderboard">
+          <button className="round-btn" onClick={() => props.onNav('stats')} aria-label="Žebříček">
             <Icon name="podium" />
           </button>
-          <button className="round-btn" onClick={props.onRules} aria-label="How to play">
+          <button className="round-btn" onClick={props.onRules} aria-label="Jak hrát">
             <Icon name="help" />
           </button>
         </div>
@@ -177,12 +177,12 @@ function Home(props: {
       {props.game && (
         <button className="resume" onClick={props.onResume}>
           <span>
-            <b>Game in progress</b>
+            <b>Rozehraná hra</b>
             <span className="small">
-              Round {props.game.round} · {props.game.players.length} players
+              Kolo {props.game.round} · {hracu(props.game.players.length)}
             </span>
           </span>
-          <span className="resume-go">Resume ▶</span>
+          <span className="resume-go">Pokračovat ▶</span>
         </button>
       )}
 
@@ -192,7 +192,7 @@ function Home(props: {
             <div className="cloud">
               <h2>{cat.name}</h2>
               <span className="meta">
-                <i className="dot" /> {count} questions · {'🌶️'.repeat(cat.heat)}
+                <i className="dot" /> {otazek(count)} · {'🌶️'.repeat(cat.heat)}
               </span>
             </div>
             <div className="deck-art">
@@ -203,15 +203,15 @@ function Home(props: {
             </div>
             <p className="deck-blurb">{cat.blurb}</p>
             <button className={btnOn(cat)} onClick={() => props.onPlay(ids)}>
-              Play Game <Icon name="play" />
+              Hrát <Icon name="play" />
             </button>
           </article>
         ))}
         {/* tablet grid only: a sixth tile so the 3×2 grid is complete */}
         <article className="deck players-tile">
           <div className="cloud">
-            <h2>Who’s Playing</h2>
-            <span className="meta">{props.players.length ? `${props.players.length} players ready` : 'Add at least 3'}</span>
+            <h2>Kdo hraje</h2>
+            <span className="meta">{props.players.length ? `${hracu(props.players.length)} připraveno` : 'Přidej aspoň 3'}</span>
           </div>
           <div className="tile-avatars">
             {props.players.slice(0, 8).map((p) => (
@@ -223,7 +223,7 @@ function Home(props: {
             {props.players.length === 0 && <Mascot shape="heart" color="#FF4D8D" size={120} mood="smirk" />}
           </div>
           <button className="btn-black" onClick={() => props.onNav('players')}>
-            {props.players.length ? 'Edit Players' : 'Add Players'} <Icon name="users" />
+            {props.players.length ? 'Upravit hráče' : 'Přidat hráče'} <Icon name="users" />
           </button>
         </article>
       </div>
@@ -239,18 +239,18 @@ function Home(props: {
 function BottomNav({ active, onNav, onRules }: { active: Screen; onNav: (s: Screen) => void; onRules: () => void }) {
   return (
     <nav className="bottom-nav">
-      <button className={active === 'home' ? 'nav-pill' : 'nav-round'} onClick={() => onNav('home')} aria-label="Decks">
+      <button className={active === 'home' ? 'nav-pill' : 'nav-round'} onClick={() => onNav('home')} aria-label="Balíčky">
         <Icon name="game" />
-        {active === 'home' && <span>Decks</span>}
+        {active === 'home' && <span>Balíčky</span>}
       </button>
-      <button className={active === 'stats' ? 'nav-pill' : 'nav-round'} onClick={() => onNav('stats')} aria-label="Leaderboard">
+      <button className={active === 'stats' ? 'nav-pill' : 'nav-round'} onClick={() => onNav('stats')} aria-label="Žebříček">
         <Icon name="podium" />
-        {active === 'stats' && <span>Rank</span>}
+        {active === 'stats' && <span>Žebříček</span>}
       </button>
-      <button className="nav-round" onClick={() => onNav('players')} aria-label="Players">
+      <button className="nav-round" onClick={() => onNav('players')} aria-label="Hráči">
         <Icon name="users" />
       </button>
-      <button className="nav-round" onClick={onRules} aria-label="How to play">
+      <button className="nav-round" onClick={onRules} aria-label="Jak hrát">
         <Icon name="menu" />
       </button>
     </nav>
@@ -262,16 +262,16 @@ function Rules({ onClose }: { onClose: () => void }) {
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
         <Mascot shape="heart" color="#FF4D8D" size={96} mood="smirk" />
-        <h2 className="display small-display">How to Play</h2>
+        <h2 className="display small-display">Jak hrát</h2>
         <ol className="rules">
-          <li>Add everyone’s name and pick a spicy deck.</li>
-          <li>Pass the phone. Only the holder sees the question.</li>
-          <li>They secretly pick who in the group fits it best.</li>
-          <li>Show the question to everyone. Flip the coin — heads exposes the answer!</li>
-          <li>Check the leaderboard to see who gets picked the most.</li>
+          <li>Napište jména všech hráčů a vyberte pikantní balíček.</li>
+          <li>Předávejte si telefon. Otázku vidí jen ten, kdo ho drží.</li>
+          <li>Ten v tajnosti vybere, na koho ze skupiny otázka nejvíc sedí.</li>
+          <li>Pak otázku i odpověď ukáže všem — a může se vysvětlovat!</li>
+          <li>V žebříčku uvidíte, koho vybíráte nejčastěji.</li>
         </ol>
         <button className="btn-black wide" onClick={onClose}>
-          Let’s Go <Icon name="play" />
+          Jdeme na to <Icon name="play" />
         </button>
       </div>
     </div>
@@ -296,8 +296,8 @@ function Players(props: {
   function add() {
     const n = name.trim().slice(0, 40);
     if (!n) return;
-    if (players.some((p) => p.toLowerCase() === n.toLowerCase())) return setError(`${n} is already playing`);
-    if (players.length >= 30) return setError('30 players max');
+    if (players.some((p) => p.toLowerCase() === n.toLowerCase())) return setError(`${n} už hraje`);
+    if (players.length >= 30) return setError('Maximálně 30 hráčů');
     setPlayers([...players, n]);
     setName('');
     setError('');
@@ -308,7 +308,7 @@ function Players(props: {
   return (
     <div className="screen players">
       <header className="top-pills">
-        <button className="round-btn" onClick={props.onBack} aria-label="Back">
+        <button className="round-btn" onClick={props.onBack} aria-label="Zpět">
           <Icon name="back" />
         </button>
         {deckCat && (
@@ -318,9 +318,9 @@ function Players(props: {
         )}
       </header>
       <h1 className="display">
-        Who’s
+        Kdo
         <br />
-        Playing?
+        hraje?
       </h1>
 
       <div className="answer-card" style={{ background: '#FF9EC7' }}>
@@ -335,13 +335,13 @@ function Players(props: {
             ref={input}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Type a name…"
+            placeholder="Napiš jméno…"
             maxLength={40}
             autoCapitalize="words"
             autoComplete="off"
             enterKeyHint="done"
           />
-          <button className="add-btn" type="submit" disabled={!name.trim()} aria-label="Add player">
+          <button className="add-btn" type="submit" disabled={!name.trim()} aria-label="Přidat hráče">
             +
           </button>
         </form>
@@ -351,7 +351,7 @@ function Players(props: {
             <div className="option" key={p}>
               <span className="letter">{letter(i)}</span>
               <span className="opt-name">{p}</span>
-              <button className="opt-x" aria-label={`Remove ${p}`} onClick={() => setPlayers(players.filter((x) => x !== p))}>
+              <button className="opt-x" aria-label={`Odebrat ${p}`} onClick={() => setPlayers(players.filter((x) => x !== p))}>
                 ×
               </button>
             </div>
@@ -359,17 +359,17 @@ function Players(props: {
           {players.length < 3 && (
             <div className="option ghost">
               <span className="letter">{letter(players.length)}</span>
-              <span className="opt-name">Add {3 - players.length} more…</span>
+              <span className="opt-name">Přidej ještě {3 - players.length}…</span>
             </div>
           )}
         </div>
         <button className="btn-black wide" disabled={!ready} onClick={props.onStart}>
-          {props.deck ? 'Start Game' : 'Save Players'} <Icon name="play" />
+          {props.deck ? 'Začít hru' : 'Uložit hráče'} <Icon name="play" />
         </button>
       </div>
       {players.length > 0 && (
         <button className="text-link" onClick={() => setPlayers([])}>
-          Clear all players
+          Smazat všechny hráče
         </button>
       )}
     </div>
@@ -391,7 +391,6 @@ function Play(props: {
   const q = currentQuestion(game);
   const cat = categoryOf(q.category);
   const [selected, setSelected] = useState<string | null>(null);
-  const [coin, setCoin] = useState<'idle' | 'flipping' | 'heads' | 'tails'>('idle');
   const pickStart = useRef(Date.now());
   const lastPick = game.picks[game.picks.length - 1];
   const turnInRound = game.picks.length % game.players.length;
@@ -401,7 +400,6 @@ function Play(props: {
       pickStart.current = Date.now();
       setSelected(null);
     }
-    if (phase === 'pass') setCoin('idle');
   }, [phase, game.round]);
 
   function lockIn() {
@@ -414,26 +412,13 @@ function Play(props: {
       category: q.category,
       asker,
       picked: selected,
-      revealed: false,
+      revealed: true, // the answer is always shown to the group
       decide_ms: Math.min(Date.now() - pickStart.current, 3600000),
       created_at: new Date().toISOString(),
     };
     recordPick(row);
     setGame({ ...game, picks: [...game.picks, row] });
     setPhase('reveal');
-  }
-
-  function flip() {
-    if (coin !== 'idle' || !lastPick) return;
-    setCoin('flipping');
-    const heads = Math.random() < 0.5;
-    setTimeout(() => {
-      setCoin(heads ? 'heads' : 'tails');
-      if (heads) {
-        recordReveal(game.id, lastPick.round);
-        setGame({ ...game, picks: game.picks.map((p) => (p.round === lastPick.round ? { ...p, revealed: true } : p)) });
-      }
-    }, 1400);
   }
 
   function next() {
@@ -452,10 +437,10 @@ function Play(props: {
     return (
       <div className="screen pass">
         <header className="play-head">
-          <button className="round-btn" onClick={props.onHome} aria-label="Home">
+          <button className="round-btn" onClick={props.onHome} aria-label="Domů">
             <Icon name="home" />
           </button>
-          <div className="segments" aria-label={`Turn ${turnInRound + 1} of ${game.players.length}`}>
+          <div className="segments" aria-label={`Tah ${turnInRound + 1} z ${game.players.length}`}>
             {game.players.slice(0, 12).map((p, i) => (
               <i key={p} className={i < Math.min(turnInRound + 1, 12) ? 'on' : ''} />
             ))}
@@ -465,12 +450,12 @@ function Play(props: {
           </span>
         </header>
         <div>
-          <p className="kicker">Pass the phone to</p>
+          <p className="kicker">Předej telefon hráči</p>
           <h1 className="display huge">{asker}</h1>
         </div>
         <article className="deck secret" style={{ background: cat.color, color: cat.ink }}>
           <div className="cloud">
-            <h2>Top Secret</h2>
+            <h2>Přísně tajné</h2>
             <span className="meta">
               {cat.emoji} {cat.name}
             </span>
@@ -481,11 +466,11 @@ function Play(props: {
             <Mascot shape={cat.mascot.shape} color={cat.mascot.color} size="70%" mood="worried" arm />
           </div>
           <button className={btnOn(cat)} onClick={() => setPhase('pick')}>
-            I’m {asker} — See Question <Icon name="play" />
+            Jsem {asker} — ukaž otázku <Icon name="play" />
           </button>
         </article>
         <button className="text-link" onClick={props.onEnd}>
-          End game & see results
+          Ukončit hru a zobrazit výsledky
         </button>
       </div>
     );
@@ -498,22 +483,22 @@ function Play(props: {
             {cat.emoji} {cat.name}
           </span>
           <button className="pill" onClick={skip}>
-            Skip ↻
+            Přeskočit ↻
           </button>
         </header>
-        <p className="kicker center">Only {asker} looks 👀 Everyone else, eyes off!</p>
+        <p className="kicker center">Dívá se jen {asker} 👀 Ostatní nekoukat!</p>
         <div className="answer-card" style={{ background: cat.color, color: cat.ink }}>
           <h2 className="question">{q.text}</h2>
           <div className="options two-col">
             {game.players.map((p, i) => (
               <button key={p} className={`option ${selected === p ? 'sel' : ''}`} onClick={() => setSelected(p)}>
                 <span className="letter">{letter(i)}</span>
-                <span className="opt-name">{p === asker ? `${p} (me)` : p}</span>
+                <span className="opt-name">{p === asker ? `${p} (já)` : p}</span>
               </button>
             ))}
           </div>
           <button className={`${btnOn(cat)} wide`} disabled={!selected} onClick={lockIn}>
-            {selected ? `Lock In ${selected}` : 'Choose Secretly'} <Icon name="lock" />
+            {selected ? `Potvrdit: ${selected}` : 'Vyber v tajnosti'} <Icon name="lock" />
           </button>
         </div>
       </div>
@@ -523,39 +508,24 @@ function Play(props: {
     <div className="screen reveal" style={{ background: cat.color, color: cat.ink }}>
       <header className="play-head">
         <span className="pill">
-          {cat.emoji} Round {game.round}
+          {cat.emoji} Kolo {game.round}
         </span>
-        <span className="pill">{asker} was asked</span>
+        <span className="pill">Otázka pro: {asker}</span>
       </header>
       <h1 className="display reveal-q">{lastPick?.question ?? q.text}</h1>
       <div className="reveal-art">
         <Sparkle size={26} style={{ position: 'absolute', left: '14%', top: '10%' }} />
         <Sparkle size={16} style={{ position: 'absolute', right: '18%', top: '0%' }} />
         <Sparkle size={20} style={{ position: 'absolute', right: '10%', bottom: '18%' }} />
-        {coin === 'flipping' ? (
-          <div className="coin-flip">🪙</div>
-        ) : (
-          <Mascot shape={cat.mascot.shape} color={cat.mascot.color} size="min(62vw, 300px)" mood={coin === 'heads' ? 'shocked' : coin === 'tails' ? 'smirk' : 'happy'} arm />
-        )}
-        <div className={`result-pill ${coin === 'heads' ? 'hot pop' : coin === 'tails' ? 'pop' : ''}`}>
-          {coin === 'idle' && <>🤫 {asker} picked someone…</>}
-          {coin === 'flipping' && <>Flipping…</>}
-          {coin === 'heads' && (
-            <>
-              Heads! It’s <b>{lastPick?.picked}</b>
-            </>
-          )}
-          {coin === 'tails' && <>Tails — the secret’s safe 🤫</>}
+        <Mascot shape={cat.mascot.shape} color={cat.mascot.color} size="min(52vw, 260px)" mood="shocked" arm />
+        <div className="result-pill hot pop">
+          <span className="result-label">{asker} vybral/a</span>
+          <b>{lastPick?.picked}</b>
         </div>
       </div>
       <div className="reveal-actions">
-        {coin === 'idle' && (
-          <button className="btn-white" onClick={flip}>
-            🪙 Flip to Expose
-          </button>
-        )}
-        <button className="btn-black wide" onClick={next} disabled={coin === 'flipping'}>
-          Next Player <Icon name="play" />
+        <button className="btn-black wide" onClick={next}>
+          Další hráč <Icon name="play" />
         </button>
       </div>
     </div>
@@ -563,5 +533,11 @@ function Play(props: {
 }
 
 const btnOn = (c: Category) => (c.color === '#1E1A1D' ? 'btn-pink' : 'btn-black');
+
+/** Czech plural: 1 hráč, 2–4 hráči, 5+ hráčů */
+export const plural = (n: number, one: string, few: string, many: string) =>
+  `${n} ${n === 1 ? one : n >= 2 && n <= 4 ? few : many}`;
+const hracu = (n: number) => plural(n, 'hráč', 'hráči', 'hráčů');
+const otazek = (n: number) => plural(n, 'otázka', 'otázky', 'otázek');
 
 export const letter = (i: number) => (i < 26 ? String.fromCharCode(65 + i) : String(i + 1));

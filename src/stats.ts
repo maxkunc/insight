@@ -106,30 +106,30 @@ export function computeStats(picks: PickRow[], roster: string[] = []): Stats {
   const awards: Award[] = [];
   const top = leaderboard[0];
   if (top && top.count > 0)
-    awards.push({ emoji: '👑', title: 'Most Wanted', name: top.name, detail: `picked ${top.count}× (${pct(top.count, picks.length)})` });
+    awards.push({ emoji: '👑', title: 'Nejžádanější', name: top.name, detail: `vybrán/a ${top.count}× (${pct(top.count, picks.length)})` });
   const low = [...leaderboard].reverse()[0];
   if (low && leaderboard.length > 2 && low.count < (top?.count ?? 0))
-    awards.push({ emoji: '🫥', title: 'Under the Radar', name: low.name, detail: low.count === 0 ? 'never picked once' : `only picked ${low.count}×` });
+    awards.push({ emoji: '🫥', title: 'Pod radarem', name: low.name, detail: low.count === 0 ? 'ani jednou nevybrán/a' : `vybrán/a jen ${low.count}×` });
   if (fans[0] && fans[0].count > 1)
-    awards.push({ emoji: '😍', title: 'Biggest Fan', name: fans[0].from, detail: `picked ${fans[0].to} ${fans[0].count}×` });
+    awards.push({ emoji: '😍', title: 'Největší fanoušek', name: fans[0].from, detail: `vybral/a ${fans[0].to} ${fans[0].count}×` });
   if (mutuals[0])
-    awards.push({ emoji: '💞', title: 'Soulmates', name: `${mutuals[0].a} & ${mutuals[0].b}`, detail: 'they keep picking each other' });
+    awards.push({ emoji: '💞', title: 'Spřízněné duše', name: `${mutuals[0].a} & ${mutuals[0].b}`, detail: 'pořád vybírají jeden druhého' });
   if (selfPicks[0])
-    awards.push({ emoji: '🪞', title: 'Main Character', name: selfPicks[0].name, detail: `picked themselves ${selfPicks[0].count}×` });
+    awards.push({ emoji: '🪞', title: 'Hlavní postava', name: selfPicks[0].name, detail: `vybral/a sám sebe ${selfPicks[0].count}×` });
   if (avgDecide.length > 1) {
     const slow = avgDecide[0];
     const fast = avgDecide[avgDecide.length - 1];
-    awards.push({ emoji: '🐢', title: 'Overthinker', name: slow.name, detail: `${secs(slow.ms)} per pick on average` });
-    awards.push({ emoji: '⚡', title: 'No Hesitation', name: fast.name, detail: `${secs(fast.ms)} per pick on average` });
+    awards.push({ emoji: '🐢', title: 'Přemýšlivec', name: slow.name, detail: `průměrně ${secs(slow.ms)} na výběr` });
+    awards.push({ emoji: '⚡', title: 'Bez váhání', name: fast.name, detail: `průměrně ${secs(fast.ms)} na výběr` });
   }
   for (const c of byCategory)
     if (c.top && c.top.count > 1) {
       const cat = categoryOf(c.category);
-      awards.push({ emoji: cat.award[0], title: cat.award[1], name: c.top.name, detail: `top pick in ${cat.name} (${c.top.count}×)` });
+      awards.push({ emoji: cat.award[0], title: cat.award[1], name: c.top.name, detail: `nejčastější volba v balíčku ${cat.name} (${c.top.count}×)` });
     }
   const loyal = variety.length > 1 ? variety[variety.length - 1] : null;
   if (loyal && loyal.turns >= 3 && loyal.distinct <= Math.ceil(loyal.turns / 2))
-    awards.push({ emoji: '🎯', title: 'One-Track Mind', name: loyal.name, detail: `only ${loyal.distinct} different people in ${loyal.turns} picks` });
+    awards.push({ emoji: '🎯', title: 'Pořád ten samý', name: loyal.name, detail: `jen ${loyal.distinct} různí lidé za ${loyal.turns} výběrů` });
 
   return {
     rounds: picks.length,
@@ -148,4 +148,4 @@ export function computeStats(picks: PickRow[], roster: string[] = []): Stats {
 }
 
 export const pct = (n: number, total: number) => (total ? `${Math.round((n / total) * 100)}%` : '0%');
-export const secs = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
+export const secs = (ms: number) => `${(ms / 1000).toFixed(1).replace('.', ',')} s`;

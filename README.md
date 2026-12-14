@@ -2,7 +2,7 @@
 
 Truth or dare, minus the dares. Type everyone's name, pass the phone around, and on each turn the
 holder secretly picks **who in the group** fits the question best. Then the question goes full-screen
-for everyone, and a coin flip decides whether the answer gets exposed.
+for everyone together with the answer. The whole app is in Czech.
 
 Every pick is stored in Supabase, so the **stats dashboard** can show who gets picked most, biggest
 fans, mutual picks, category leaders, thinking time, awards and more — per game or all time.
@@ -13,7 +13,7 @@ Built for phones and tablets (React + Vite + Supabase), deployed to GitHub Pages
 
 1. **Pass** — "Pass the phone to Max". The question card is hidden.
 2. **Pick** — Max taps *see question*, reads it privately and locks in a name (can skip a question).
-3. **Reveal** — the question fills the screen for the group. Optionally flip a coin: heads exposes the pick.
+3. **Reveal** — the question and the chosen person fill the screen for the whole group.
 4. **Continue** — next player, next question.
 
 Five spicy decks (216 questions in `src/questions.ts`): 🥵 Too Hot to Handle (18+) · 🤫 Forbidden Secrets ·
